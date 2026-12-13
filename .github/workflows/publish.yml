@@ -1,0 +1,23 @@
+name: Publish Pitbox
+on:
+  push:
+    branches: ['drop/v*']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and publish Windows x64 binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#drop/}"
+          [[ "$tag" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          sha256sum -c SHA256SUMS
+          gh release create "$tag" --target main --title "Pitbox $tag" --notes "Windows x64 · Установщик Setup или отдельный EXE. Контрольные суммы в SHA256SUMS." Pitbox-windows-x64.exe Pitbox-Setup-windows-x64.exe SHA256SUMS
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$GITHUB_REF_NAME"
